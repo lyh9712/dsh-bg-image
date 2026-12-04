@@ -11,11 +11,26 @@
 
 ## 兼容性（先看这里）
 
-- 已验证的 dsh 版本：`0.1.0-rc.6`（web profile）
+**最低要求：dsh `0.1.2-alpha.2`；推荐 `0.1.5-rc.1` 及以上（最新已验证 `0.2.2-rc.5`）。**
+
+插件通过 `@deepseek-ai/dsh-client-store` 取 `defineStore`，而该包是 dsh 从 `0.1.2` 才开始拆出来发布的。
+在 `0.1.0` / `0.1.1` 上装当前版本会直接报 `Cannot find module '@deepseek-ai/dsh-client-store'`，插件整个不加载。
+
+实测对照（`dsh-client-ui-layout` 各版本 bundle 内实际内容）：
+
+| dsh 版本 | `dsh-client-store` | 右栏类名 | 结果 |
+|---|---|---|---|
+| `0.1.0-rc.6`、`0.1.1-rc.2` | ✗（仍在 `dsh-client-runtime/client`） | `.pI_x6G_detailsCol` | **不可用**（模块加载失败）|
+| `0.1.2-rc.1` | ✓ | `.pI_x6G_detailsCol` | 可用，但右栏透明度规则不生效 |
+| `0.1.5-rc.1` 及以后 | ✓ | `.pI_x6G_rightbarCol` | 完整可用 |
+
+- **需跑在 `0.1.0` / `0.1.1` 上**：把 `lib/client.js` 首部的 `require("@deepseek-ai/dsh-client-store")`
+  改回 `require("@deepseek-ai/dsh-client-runtime/client")`，并把 `package.json` 的 `dsh.client.inject`
+  里的 `dsh-client-store` 换回 `dsh-client-runtime`（即合并前的提交 `3de5438` 的做法）。
 - 插件 CSS 覆盖的目标类名带**构建期哈希前缀**（如 `.pI_x6G_frame`、`.hHd-Xa_root`、`.wSkVaW_root`）。
   升级 dsh 大版本后这些类名可能变化，导致背景不生效 —— 修复方法：浏览器 F12 检查
   实际类名，同步更新 `lib/client.js` 里 `buildCss()` 中的选择器即可。
-- 依赖的 `dsh.client.inject` 包（connection / runtime / locale / ui-settings / api-remotes）
+- 依赖的 `dsh.client.inject` 包（connection / store / locale / ui-settings / api-remotes）
   是标准 web profile 自带项，无需额外安装。
 
 ## 安装
@@ -71,7 +86,8 @@ pnpm add "file:<本仓库路径>"
 
 ```
 dsh-bg-image/
-├── package.json      # dsh.client 声明：exports["./client"] + 注入清单
+├── package.json      # dsh.client 声明：exports["./client"] + 注入清单 + dsh.bundle.patch
+├── cordis.patch.yml  # bundle patch：把本插件注册进 web bundle
 ├── LICENSE           # MIT
 ├── lib/
 │   ├── index.js      # 宿主端空实现（cordis loader 需要根导出）
