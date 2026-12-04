@@ -1,0 +1,7 @@
+# dsh-bg-image bundle patch: injects the web background-image plugin.
+# The client half (./client, from dsh.client in package.json) is served to the
+# browser and registers the "背景图" row into the General section's item slot.
+# Install: place under @local/dsh-bg-image and add it to the profile bundles.
+- insert:
+  - id: bg-image
+    name: '@local/dsh-bg-image'
